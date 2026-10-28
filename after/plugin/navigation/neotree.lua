@@ -119,7 +119,7 @@ end, { noremap = true, silent = true })
 
 vim.api.nvim_create_autocmd("VimEnter", {
   callback = function()
-    if vim.fn.argc() == 0 then
+    if vim.fn.argc() == 0 and not vim.g.todo_only then
       vim.cmd("Neotree show")
     end
   end,

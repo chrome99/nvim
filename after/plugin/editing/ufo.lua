@@ -24,7 +24,10 @@ require("ufo").setup({
     table.insert(new_virt_text, { count_str, "Comment" })
     return new_virt_text
   end,
-  provider_selector = function()
+  provider_selector = function(_, filetype)
+    if filetype == "markdown" then
+      return ""
+    end
     return { "treesitter", "indent" }
   end,
 })

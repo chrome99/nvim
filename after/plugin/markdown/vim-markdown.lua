@@ -8,8 +8,6 @@ vim.cmd([[set foldlevelstart=6]])
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "markdown",
   callback = function()
-    vim.opt_local.foldmethod = "expr"
-    vim.opt_local.foldexpr = "GetMarkdownFold()"
     vim.opt_local.comments:prepend("b:- [ ]")
 
     vim.keymap.set("n", "=", "za", { buffer = true, desc = "Toggle fold" })

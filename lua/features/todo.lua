@@ -108,6 +108,7 @@ local function create_floating_window(opts)
   vim.api.nvim_set_hl(0, "TodoBorder", { fg = "#89b4fa", bg = "NONE" })
   vim.api.nvim_set_hl(0, "TodoTitle", { fg = "#a6e3a1", bg = "NONE", bold = true })
 
+  local border = opts.border or { "╭", "─", "╮", "│", "╯", "─", "╰", "│" }
   local win = vim.api.nvim_open_win(buf, true, {
     relative = "editor",
     width = width,
@@ -115,9 +116,9 @@ local function create_floating_window(opts)
     col = col,
     row = row,
     style = "minimal",
-    border = { "╭", "─", "╮", "│", "╯", "─", "╰", "│" },
-    title = " 📝 Todo List ",
-    title_pos = "center",
+    border = border,
+    title = border ~= "none" and " 📝 Todo List " or nil,
+    title_pos = border ~= "none" and "center" or nil,
   })
 
   vim.api.nvim_win_set_option(win, "winhl", "FloatBorder:TodoBorder,FloatTitle:TodoTitle")
@@ -402,49 +403,96 @@ local function setup_todo_keymaps(buf)
   end, vim.tbl_extend("force", opts, { desc = "Toggle help" }))
 end
 
+--- Open the todo float; false when another instance holds the lock.
+local function open_todo(opts)
+  if not acquire_lock() then
+    return false
+  end
+
+  state.floating = create_floating_window(opts)
+  load_todo_file(state.floating.buf)
+  restore_folds(state.floating.win)
+  setup_todo_keymaps(state.floating.buf)
+
+  local win = state.floating.win
+  vim.api.nvim_create_autocmd("WinClosed", {
+    pattern = tostring(win),
+    once = true,
+    callback = function()
+      save_folds(win)
+    end,
+  })
+
+  vim.api.nvim_create_autocmd({ "BufWriteCmd", "BufLeave", "WinClosed" }, {
+    buffer = state.floating.buf,
+    callback = function()
+      save_todo_file(state.floating.buf)
+      release_lock()
+      if vim.api.nvim_win_is_valid(state.help_win) then
+        vim.api.nvim_win_close(state.help_win, true)
+        state.help_win = -1
+      end
+    end,
+  })
+  return true
+end
+
 local function toggle_todo()
-  if not vim.api.nvim_win_is_valid(state.floating.win) then
-    if not acquire_lock() then
-      vim.notify("Todo is already open in another instance", vim.log.levels.WARN)
-      return
-    end
-
-    state.floating = create_floating_window()
-    load_todo_file(state.floating.buf)
-    restore_folds(state.floating.win)
-    setup_todo_keymaps(state.floating.buf)
-
-    local win = state.floating.win
-    vim.api.nvim_create_autocmd("WinClosed", {
-      pattern = tostring(win),
-      once = true,
-      callback = function()
-        save_folds(win)
-      end,
-    })
-
-    vim.api.nvim_create_autocmd({ "BufWriteCmd", "BufLeave", "WinClosed" }, {
-      buffer = state.floating.buf,
-      callback = function()
-        save_todo_file(state.floating.buf)
-        release_lock()
-        if vim.api.nvim_win_is_valid(state.help_win) then
-          vim.api.nvim_win_close(state.help_win, true)
-          state.help_win = -1
-        end
-      end,
-    })
-  else
+  if vim.api.nvim_win_is_valid(state.floating.win) then
     close_todo(state.floating.buf)
+  elseif not open_todo() then
+    vim.notify("Todo is already open in another instance", vim.log.levels.WARN)
   end
 end
 
+local function editor_size()
+  return { width = vim.o.columns, height = vim.o.lines - vim.o.cmdheight }
+end
+
+--- Run nvim as the todo alone, filling the screen: quit when it closes, exit 2 when the lock is held.
+local function open_todo_only()
+  if not open_todo(vim.tbl_extend("force", editor_size(), { border = "none" })) then
+    vim.cmd("cquit 2")
+    return
+  end
+  vim.api.nvim_create_autocmd("VimResized", {
+    callback = function()
+      if vim.api.nvim_win_is_valid(state.floating.win) then
+        vim.api.nvim_win_set_config(state.floating.win, vim.tbl_extend("force", editor_size(), {
+          relative = "editor",
+          row = 0,
+          col = 0,
+        }))
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("WinClosed", {
+    pattern = tostring(state.floating.win),
+    once = true,
+    callback = vim.schedule_wrap(function()
+      if vim.api.nvim_buf_get_name(0) == "" then
+        vim.cmd("qall")
+      end
+    end),
+  })
+end
+
 vim.api.nvim_create_autocmd("VimLeavePre", {
-  callback = release_lock,
+  callback = function()
+    if vim.api.nvim_win_is_valid(state.floating.win) then
+      save_todo_file(state.floating.buf)
+      save_folds(state.floating.win)
+    end
+    release_lock()
+  end,
 })
 
 vim.api.nvim_create_user_command("Todo", toggle_todo, {})
 vim.api.nvim_create_user_command("TodoRestore", restore_todo, {})
 vim.keymap.set("n", "<space>td", toggle_todo, { desc = "Toggle todo window" })
+
+if vim.g.todo_only then
+  vim.api.nvim_create_autocmd("VimEnter", { once = true, nested = true, callback = open_todo_only })
+end
 
 backup_todo()
