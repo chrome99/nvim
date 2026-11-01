@@ -5,10 +5,7 @@ animate.setup({
     enable = true,
     timing = animate.gen_timing.linear({ duration = 50, unit = "total" }),
   },
-  scroll = {
-    enable = true,
-    timing = animate.gen_timing.linear({ duration = 200, unit = "total" }),
-  },
+  scroll = { enable = false },
   resize = {
     enable = true,
     timing = animate.gen_timing.linear({ duration = 50, unit = "total" }),
