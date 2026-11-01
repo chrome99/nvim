@@ -10,3 +10,11 @@ vim.keymap.set("n", "<leader>gD", "<cmd>Git diff --cached<CR>", { desc = "Diff s
 
 -- Blame
 vim.keymap.set("n", "<leader>gb", "<cmd>Git blame<CR>", { desc = "Blame" })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "fugitive",
+  callback = function(args)
+    vim.keymap.set("n", "q", "gq", { buffer = args.buf, remap = true, desc = "Close Git status" })
+    vim.keymap.set("n", "<C-q>", "<cmd>qall<CR>", { buffer = args.buf, desc = "Quit nvim" })
+  end,
+})

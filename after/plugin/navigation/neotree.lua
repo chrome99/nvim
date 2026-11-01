@@ -90,6 +90,9 @@ require("neo-tree").setup({
       ["zm"] = collapse_deepest_level,
       ["zR"] = expand_all_levels,
       ["zM"] = "close_all_nodes",
+      ["<C-q>"] = function()
+        vim.cmd("qall")
+      end,
       ["P"] = {
         "toggle_preview",
         config = {
