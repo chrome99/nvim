@@ -11,7 +11,7 @@ query InProgressByEmail($email: String!, $first: Int!) {
     nodes {
       assignedIssues(
         first: $first
-        filter: { state: { type: { eq: "started" } } }
+        filter: { state: { name: { eq: "In Progress" } } }
         orderBy: updatedAt
       ) {
         nodes { title identifier url }
@@ -95,7 +95,7 @@ function M.insert_in_progress(limit)
   local lines = {}
   for _, i in ipairs(issues) do
     local url_without_slug = i.url:gsub("[^/]*$", "")
-    table.insert(lines, ("- [ ] [%s](%s)"):format(i.identifier, url_without_slug))
+    table.insert(lines, ("- [ ] [%s](%s)"):format(i.title, url_without_slug))
   end
 
   -- insert at cursor (below)
