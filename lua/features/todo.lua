@@ -170,7 +170,9 @@ load_todo_file = function(buf)
   vim.api.nvim_buf_set_option(buf, "modified", false)
 end
 
+--- Skips an unloaded buffer: nvim unloads it before VimLeavePre when its terminal hangs up.
 local function save_todo_file(buf)
+  if not vim.api.nvim_buf_is_loaded(buf) then return end
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   vim.fn.writefile(lines, todo_file)
   vim.api.nvim_buf_set_option(buf, "modified", false)
@@ -420,6 +422,13 @@ local function open_todo(opts)
     once = true,
     callback = function()
       save_folds(win)
+    end,
+  })
+
+  vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave", "FocusLost" }, {
+    buffer = state.floating.buf,
+    callback = function()
+      save_todo_file(state.floating.buf)
     end,
   })
 
