@@ -13,6 +13,7 @@ local todo_file = vim.fn.stdpath("state") .. "/todo.md"
 local lock_file = vim.fn.stdpath("state") .. "/todo.lock"
 local folds_file = vim.fn.stdpath("state") .. "/todo_folds.json"
 local backup_dir = vim.fn.stdpath("state") .. "/todo_backups/"
+local snapshot_dir = backup_dir .. "snapshots/"
 local load_todo_file  -- forward declaration
 local backup_file = backup_dir .. "todo_" .. os.date("%Y-%m-%d") .. ".md"
 
@@ -29,21 +30,23 @@ local function backup_todo()
 end
 
 local function restore_todo()
-  local daily = vim.fn.glob(backup_dir .. "todo_[0-9][0-9][0-9][0-9]-*.md", false, true)
-  local pre = vim.fn.glob(backup_dir .. "todo_pre-restore_*.md", false, true)
-  local files = vim.list_extend(daily, pre)
-  if #files == 0 then
+  local backups = {}
+  local function add(glob, pattern, kind)
+    for _, file in ipairs(vim.fn.glob(glob, false, true)) do
+      local stamp = file:match(pattern)
+      table.insert(backups, { file = file, stamp = stamp, label = kind and (kind .. " " .. stamp) or stamp })
+    end
+  end
+  add(backup_dir .. "todo_[0-9][0-9][0-9][0-9]-*.md", "todo_(%d%d%d%d%-%d%d%-%d%d)%.md$")
+  add(backup_dir .. "todo_pre-restore_*.md", "todo_pre%-restore_([%dT%-]+)%.md$", "pre-restore")
+  add(snapshot_dir .. "todo_*.md", "todo_([%dT%-]+)%.md$", "snapshot")
+  if #backups == 0 then
     vim.notify("No todo backups found", vim.log.levels.WARN)
     return
   end
-  table.sort(files, function(a, b) return a > b end)
-  local labels = vim.tbl_map(function(f)
-    local date = f:match("todo_(%d%d%d%d%-%d%d%-%d%d)%.md")
-    if date then return date end
-    local ts = f:match("todo_pre%-restore_(%d%d%d%d%-%d%d%-%d%dT%d%d%d%d%d%d)%.md")
-    if ts then return "pre-restore " .. ts end
-    return f
-  end, files)
+  table.sort(backups, function(a, b) return a.stamp > b.stamp end)
+  local files = vim.tbl_map(function(b) return b.file end, backups)
+  local labels = vim.tbl_map(function(b) return b.label end, backups)
   vim.ui.select(labels, { prompt = "Restore todo from backup:" }, function(choice, idx)
     if not choice then return end
     -- delete old pre-restore backups (except the one being restored)
