@@ -165,8 +165,8 @@ return require("packer").startup(function(use)
     },
   })
 
-  -- Catppuccin Theme
-  use({ "catppuccin/nvim", as = "catppuccin" })
+  -- Everforest Theme
+  use({ "neanias/everforest-nvim" })
 
   -- Icons
   use({ "nvim-tree/nvim-web-devicons" })

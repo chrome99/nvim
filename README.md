@@ -5,7 +5,7 @@ Personal Neovim config written in Lua.
 ## Stack
 
 - **Plugin manager**: packer.nvim
-- **Theme**: Catppuccin Macchiato
+- **Theme**: Everforest Light
 - **LSP**: Mason + nvim-lspconfig
 - **Completion**: nvim-cmp + LuaSnip
 - **Fuzzy find**: Telescope + FZF native
