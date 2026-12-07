@@ -449,14 +449,6 @@ local function open_todo(opts)
   return true
 end
 
-local function toggle_todo()
-  if vim.api.nvim_win_is_valid(state.floating.win) then
-    close_todo(state.floating.buf)
-  elseif not open_todo() then
-    vim.notify("Todo is already open in another instance", vim.log.levels.WARN)
-  end
-end
-
 local function editor_size()
   return { width = vim.o.columns, height = vim.o.lines - vim.o.cmdheight }
 end
@@ -499,9 +491,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
   end,
 })
 
-vim.api.nvim_create_user_command("Todo", toggle_todo, {})
 vim.api.nvim_create_user_command("TodoRestore", restore_todo, {})
-vim.keymap.set("n", "<space>td", toggle_todo, { desc = "Toggle todo window" })
 
 if vim.g.todo_only then
   vim.api.nvim_create_autocmd("VimEnter", { once = true, nested = true, callback = open_todo_only })
