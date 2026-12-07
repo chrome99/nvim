@@ -24,7 +24,7 @@ vim.opt.whichwrap:append("<,>,h,l")
 
 -- Line numbers
 vim.opt.number = true
-vim.wo.relativenumber = true
+vim.wo.relativenumber = false
 
 -- Highlight the line the cursor is on
 vim.opt.cursorline = true
