@@ -455,6 +455,7 @@ end
 
 --- Run nvim as the todo alone, filling the screen: quit when it closes, exit 2 when the lock is held.
 local function open_todo_only()
+  vim.o.cmdheight = 0
   if not open_todo(vim.tbl_extend("force", editor_size(), { border = "none" })) then
     vim.cmd("cquit 2")
     return
